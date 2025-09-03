@@ -1,0 +1,95 @@
+Résumé opérationnel (ce qu’on met en place)
+1) Base de données (back-office)
+
+MariaDB 11.4 en service Windows, utilisateur f1_user.
+
+Schéma cible formula1agodb alimenté (sessions, résultats, tours, etc.).
+
+Vues clés déjà en place :
+
+v_all_sessions, v_session_results, v_race_results, v_lapstats
+
+Barèmes: tables points_scheme, points_years + vues v_race_points, v_season_driver_standings, v_season_constructor_standings, v_season_races_winners.
+
+Index créés pour race_id/driver_id/lap (performances OK).
+
+Objectif DB : normaliser (moteur/châssis/pneus/teams), calculer (classements, “Pts/Sur”, confrontations, coéquipiers réels, uchronies), contrôler qualité.
+
+2) Exports (bridge DB → web)
+
+Scripts Python (connexion mariadb):
+
+export_season_min.py → standings + vainqueurs.
+
+export_season_matrix.py → tableau “Pts/Sur” par GP.
+
+(à ajouter) export_race_sessions.py → toutes les séances d’un GP.
+
+(à ajouter) export_driver_profile.py → ~920 fiches pilote (évaluations/perfs).
+
+Bundle par saison (option recommandé) : un season.json qui regroupe drivers, constructors, races (+ matrix si dispo).
+
+Dossier de sortie : C:\Users\cydem\Documents\ImportDataF1\Exports_JSON\<année>\season\...
+
+3) Publication statique (front-office data)
+
+Hébergement des JSON hors Webador (Webador ne sert pas .json) :
+
+GitHub (public) + jsDelivr pour des URLs stables et CORS OK.
+
+Arborescence du dépôt :
+
+/drivers/660.json
+/races/501/sessions.json
+/seasons/1991/season.json
+manifest.json      ← timestamps pour cache-busting
+
+
+Après chaque export, commit & push (seuls les fichiers modifiés).
+
+4) Intégration Webador (affichage)
+
+Pages Webador avec blocs Code HTML qui font fetch() des JSON :
+
+Saison : charge seasons/<year>/season.json → 3 tableaux (Pilotes, Constructeurs, Vainqueurs) + (option) “matrix”.
+
+Grand Prix : lit ?race=501 → charge races/501/sessions.json → sélection de la séance (EL/Q/WUP/Grille/Course).
+
+Pilote : lit ?id=660 → charge drivers/660.json (identité, carrière, dernières perfs, “perf pures”).
+
+Équipe : idem si souhaité.
+
+Liens hypertextes partout (noms cliquables → /pilote?id=…, rounds → /gp?race=…).
+
+5) Mises à jour après chaque GP (automation)
+
+Batch PowerShell :
+
+exécute exports ciblés (saison courante, GP, pilotes impactés),
+
+reconstruit manifest.json,
+
+git add/commit/push.
+
+Ainsi, ~1/3 des 920 pilotes mis à jour = quelques centaines de petits JSON → push rapide.
+
+6) Schémas JSON (mini)
+
+Season bundle seasons/<year>/season.json:
+
+drivers:[{driver_id,forename,surname,points,wins,podiums,starts,poles,fastlaps}]
+
+constructors:[{team,points,wins,starts}]
+
+races:[{round,date,circuit,country,forename,surname,teams_name}]
+
+matrix:{rounds:[…],drivers:[{driver_id,forename,surname,pts,sur,wins,podiums,per_round:[{pts,counted}]}]} (si généré)
+
+Race sessions races/<race_id>/sessions.json:
+
+Clés par session (EL1,Q1,GRILLE,RACE, …) → tableaux {position,driver_id,forename,surname,team,best_lap_time_raw,best_lap_ms,gap_pct,…}
+
+Driver profile drivers/<id>.json:
+
+Identité (forename,surname,nationality, …), career, seasons:[{year,team,points,wins,podiums,starts}],
+latest_results:[{season,round,race_name,result,gap_pct}], pure_performance:{…} (métriques à définir).

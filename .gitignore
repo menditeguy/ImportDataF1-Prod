@@ -1,0 +1,18 @@
+﻿# Secrets & sauvegardes
+/backups/
+/Logs/
+/sauvegardes_sql/
+/Archive/
+
+# Fichiers secrets
+mysql_secret*.txt
+Github_secret*.txt
+*.pem
+*.key
+
+# Sorties locales potentielles
+Publication/_inventory.json
+*.zip
+*.bak
+*.tmp
+~$*.docx

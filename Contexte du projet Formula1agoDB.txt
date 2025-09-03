@@ -1,0 +1,476 @@
+Contexte du projet Formula1agoDB
+Environnement général
+Base source : Ergast (données officielles F1 : 1950–2024)
+
+Base cible : formula1agodb (ta base de travail enrichie et structurée pour analyses avancées)
+
+📁 Arborescence et Fichiers
+Données enrichies : C:\Users\cydem\Documents\ImportDataF1\Saisie_GP_CLEAN
+
+Contient les fichiers .xlsx (1950–2024) avec :
+
+race_id, car_number, driver_id, Pilote (affichage), chassis, chassis_version, engine, engine_version, tyres, team_id, marque, ecurie.
+
+Scripts Python : C:\Users\cydem\Documents\ImportDataF1\Scripts
+
+Scripts pour import, normalisation, matching Ergast, création des meta, contrôles.
+
+Scripts clés :
+
+inserer_race_entries_clean.py
+
+inserer_practice_entries_clean.py
+
+inserer_race_entries_meta.py
+
+inserer_practice_entries_meta.py
+
+Contrôles de cohérence (vs Ergast, vs meta)
+
+
+1. Bases de données utilisées :
+Structure des tables formula1agodb
+✅ circuits
+Field	Type	Null	Key	Extra
+id	int(11)	NO	PRI	
+name	varchar(255)	YES		
+location	varchar(255)	YES		
+country	varchar(255)	YES		
+
+✅ constructors
+Field	Type	Null	Key	Extra
+id	int(11)	NO	PRI	
+name	varchar(255)	NO		
+
+✅ drivers
+Field	Type	Null	Key	Extra
+id	int(11)	NO	PRI	
+code	varchar(3)	YES		
+forename	varchar(255)	YES		
+surname	varchar(255)	YES		
+dob	date	YES		
+nationality	varchar(255)	YES		
+
+✅ races
+Field	Type	Null	Key	Extra
+id	int(11)	NO	PRI	
+season_id	int(11)	NO	MUL	
+round	int(11)	NO		
+name	varchar(255)	NO		
+date	date	YES		
+circuit_id	int(11)	YES	MUL	
+
+✅ race_entries
+Field	Type	Null	Key	Extra
+id	int(11)	NO	PRI	auto_increment
+race_id	int(11)	NO	MUL	
+driver_id	int(11)	NO	MUL	
+team_id	int(11)	YES	MUL	
+car_number	int(11)	YES		
+engine	varchar(255)	YES		
+chassis	varchar(255)	YES		
+tyres	varchar(255)	YES		
+engine_version	varchar(255)	YES		
+chassis_version	varchar(255)	YES		
+
+✅ race_entries_meta
+Field	Type	Null	Key	Extra
+race_entry_id	int(11)	NO	PRI	
+marque	varchar(255)	YES		
+ecurie	varchar(255)	YES		
+essais_only	tinyint(1)	YES		
+
+✅ practice_entries
+Field	Type	Null	Key	Extra
+id	int(11)	NO	PRI	auto_increment
+race_id	int(11)	NO	MUL	
+driver_id	int(11)	NO	MUL	
+team_id	int(11)	YES	MUL	
+marque	varchar(255)	YES		
+ecurie	varchar(255)	YES		
+engine	varchar(255)	YES		
+chassis	varchar(255)	YES		
+tyres	varchar(255)	YES		
+
+✅ practice_entries_meta
+Field	Type	Null	Key	Extra
+practice_entry_id	int(11)	NO	PRI	
+marque	varchar(255)	YES		
+ecurie	varchar(255)	YES		
+essais_only	tinyint(1)	YES		
+
+✅ seasons
+Field	Type	Null	Key	Extra
+id	int(11)	NO	PRI	auto_increment
+year	int(11)	NO		
+description	text	YES		
+
+✅ teams
+Field	Type	Null	Key	Extra
+id	int(11)	NO	PRI	auto_increment
+name	varchar(255)	NO		
+
+✅ v_participants (vue)
+Regroupe race_entries & practice_entries avec ecurie/marque.
+
+Structure des tables ergast
+✅ circuits
+
+circuitId (int, PK, auto_increment)
+
+circuitRef (varchar(255), NOT NULL)
+
+name (varchar(255), NOT NULL)
+
+location (varchar(255), NULL)
+
+country (varchar(255), NULL)
+
+lat (float, NULL)
+
+lng (float, NULL)
+
+alt (int, NULL)
+
+url (varchar(255), NOT NULL, UNIQUE)
+
+✅ constructors
+
+constructorId (int, PK, auto_increment)
+
+constructorRef (varchar(255), NOT NULL)
+
+name (varchar(255), NOT NULL, UNIQUE)
+
+nationality (varchar(255), NULL)
+
+url (varchar(255), NOT NULL)
+
+✅ drivers
+
+driverId (int, PK, auto_increment)
+
+driverRef (varchar(255), NOT NULL)
+
+number (int, NULL)
+
+code (varchar(3), NULL)
+
+forename (varchar(255), NOT NULL)
+
+surname (varchar(255), NOT NULL)
+
+dob (date, NULL)
+
+nationality (varchar(255), NULL)
+
+url (varchar(255), NOT NULL, UNIQUE)
+
+✅ races
+
+raceId (int, PK, auto_increment)
+
+year (int, NOT NULL)
+
+round (int, NOT NULL)
+
+circuitId (int, NOT NULL)
+
+name (varchar(255), NOT NULL)
+
+date (date, NOT NULL)
+
+time (time, NULL)
+
+url (varchar(255), NULL, UNIQUE)
+
+fp1_date (date, NULL)
+
+fp1_time (time, NULL)
+
+fp2_date (date, NULL)
+
+fp2_time (time, NULL)
+
+fp3_date (date, NULL)
+
+fp3_time (time, NULL)
+
+quali_date (date, NULL)
+
+quali_time (time, NULL)
+
+sprint_date (date, NULL)
+
+sprint_time (time, NULL)
+
+✅ results
+
+resultId (int, PK, auto_increment)
+
+raceId (int, NOT NULL)
+
+driverId (int, NOT NULL)
+
+constructorId (int, NOT NULL)
+
+number (int, NULL)
+
+grid (int, NOT NULL)
+
+position (int, NULL)
+
+positionText (varchar(255), NOT NULL)
+
+positionOrder (int, NOT NULL)
+
+points (float, NOT NULL)
+
+laps (int, NOT NULL)
+
+time (varchar(255), NULL)
+
+milliseconds (int, NULL)
+
+fastestLap (int, NULL)
+
+rank (int, NULL)
+
+fastestLapTime (varchar(255), NULL)
+
+fastestLapSpeed (varchar(255), NULL)
+
+statusId (int, NOT NULL)
+
+✅ driverstandings
+
+driverStandingsId (int, PK, auto_increment)
+
+raceId (int, NOT NULL)
+
+driverId (int, NOT NULL)
+
+points (float, NOT NULL)
+
+position (int, NULL)
+
+positionText (varchar(255), NULL)
+
+wins (int, NOT NULL)
+
+✅ constructorstandings
+
+constructorStandingsId (int, PK, auto_increment)
+
+raceId (int, NOT NULL)
+
+constructorId (int, NOT NULL)
+
+points (float, NOT NULL)
+
+position (int, NULL)
+
+positionText (varchar(255), NULL)
+
+wins (int, NOT NULL)
+
+✅ laptimes
+
+raceId (int, PK)
+
+driverId (int, PK)
+
+lap (int, PK)
+
+position (int, NULL)
+
+time (varchar(255), NULL)
+
+milliseconds (int, NULL)
+
+✅ pitstops
+
+raceId (int, PK)
+
+driverId (int, PK)
+
+stop (int, PK)
+
+lap (int, NOT NULL)
+
+time (time, NOT NULL)
+
+duration (varchar(255), NULL)
+
+milliseconds (int, NULL)
+
+✅ qualifying
+
+qualifyId (int, PK, auto_increment)
+
+raceId (int, NOT NULL)
+
+driverId (int, NOT NULL)
+
+constructorId (int, NOT NULL)
+
+number (int, NOT NULL)
+
+position (int, NULL)
+
+q1 (varchar(255), NULL)
+
+q2 (varchar(255), NULL)
+
+q3 (varchar(255), NULL)
+
+✅ constructorresults
+
+constructorResultsId (int, PK, auto_increment)
+
+raceId (int, NOT NULL)
+
+constructorId (int, NOT NULL)
+
+points (float, NULL)
+
+status (varchar(255), NULL)
+
+✅ seasons
+
+year (int, PK)
+
+url (varchar(255), NOT NULL, UNIQUE)
+
+✅ sprintresults
+
+sprintResultId (int, PK, auto_increment)
+
+raceId (int, NOT NULL)
+
+driverId (int, NOT NULL)
+
+constructorId (int, NOT NULL)
+
+number (int, NOT NULL)
+
+grid (int, NOT NULL)
+
+position (int, NULL)
+
+positionText (varchar(255), NOT NULL)
+
+positionOrder (int, NOT NULL)
+
+points (float, NOT NULL)
+
+laps (int, NOT NULL)
+
+time (varchar(255), NULL)
+
+milliseconds (int, NULL)
+
+fastestLap (int, NULL)
+
+fastestLapTime (varchar(255), NULL)
+
+statusId (int, NOT NULL)
+
+✅ status
+
+statusId (int, PK, auto_increment)
+
+status (varchar(255), NOT NULL)	
+
+2. Données sources :
+Fichiers Excel Saisie_GP_CLEAN (1950–2024) :
+
+colonnes : race_id, car_number, driver_id, chassis, chassis_version, engine, engine_version, tyres, team_id, marque, ecurie.
+
+practice_entries : construit à partir des Saisie_GP_CLEAN pour les participants non partants.
+
+meta tables (race_entries_meta, practice_entries_meta) : enrichissement écurie & marque, lié sur race_entry_id / practice_entry_id.
+
+3. Objectifs de recherches :
+Analyser les confrontations réelles entre coéquipiers : matériel strictement identique (écurie, moteur, châssis, pneus, versions).
+
+Générer des visualisations comparatives par duo de pilotes.
+
+Permettre les chaînes de confrontation indirectes (ex : Hamilton → Bottas → Leclerc...).
+
+Gérer proprement les cas "Essais uniquement" via practice_entries & meta.
+
+Rendre robustes les vues v_participants et futures v_coequipiers_reels.
+
+4. Contraintes techniques :
+Contraintes d’intégrité FK : relations strictes entre tables (races, drivers, teams, circuits).
+
+Mappings normalisés : team_id ← constructor_id, robustesse des correspondances.
+
+Consistance des colonnes sources : renommage et nettoyage systématique.
+
+Éviter les NULL non justifiés dans les liens clés (driver_id, race_id, team_id).
+
+race_entries_meta et practice_entries_meta : pivot pour les données non structurées dans Ergast.
+
+5. Requêtes Clés
+🔎 Confrontation directe entre 2 pilotes :
+sql
+Copier
+Modifier
+SELECT
+    r.season_id,
+    r.round,
+    r.name AS grand_prix,
+    r.date,
+    r.id AS race_id,
+    d1.surname AS driver1,
+    d2.surname AS driver2,
+    rem1.ecurie AS ecurie,
+    re1.engine AS engine,
+    re1.engine_version AS engine_version,
+    re1.chassis AS chassis,
+    re1.chassis_version AS chassis_version,
+    re1.tyres AS tyres
+FROM
+    race_entries re1
+JOIN
+    race_entries re2 ON re1.race_id = re2.race_id
+JOIN
+    races r ON r.id = re1.race_id
+JOIN
+    drivers d1 ON re1.driver_id = d1.id
+JOIN
+    drivers d2 ON re2.driver_id = d2.id
+LEFT JOIN
+    race_entries_meta rem1 ON re1.id = rem1.race_entry_id
+LEFT JOIN
+    race_entries_meta rem2 ON re2.id = rem2.race_entry_id
+WHERE
+    d1.surname = 'Clark'
+    AND d2.surname = 'Spence'
+    AND COALESCE(TRIM(LOWER(rem1.ecurie)), '') = COALESCE(TRIM(LOWER(rem2.ecurie)), '')
+    AND re1.engine = re2.engine
+    AND COALESCE(re1.engine_version, '') = COALESCE(re2.engine_version, '')
+    AND re1.chassis = re2.chassis
+    AND COALESCE(re1.chassis_version, '') = COALESCE(re2.chassis_version, '')
+    AND re1.tyres = re2.tyres
+ORDER BY
+    r.date;
+🔎 Version VUE simplifiée (à créer) :
+sql
+Copier
+Modifier
+SELECT * FROM v_coequipiers_reels WHERE driver1 = 'Clark' AND driver2 = 'Spence';
+
+6. Visualisations attendues :
+Comparaisons coéquipiers GP par GP (dominations, écarts).
+
+Statistiques globales : ratio qualifs, courses, podiums vs coéquipiers.
+
+Graphe des liens (qui a côtoyé qui avec même matériel).
+
+Extraction par filtres dynamiques : période, pilote, équipe.
+
+7. Amendements
+La vue v_coequipiers_reels_practice_corrigee a été corrigée le 18 mai 2025 afin d'exclure toutes les paires anachroniques de pilotes (ex. écart de génération ou confusion d'homonyme). Elle constitue désormais la seule source autorisée pour la génération de coequipier_links. Elle fusionne race_entries et practice_entries, en ajoutant une contrainte sur la cohérence entre driver_id.dob et races.date.
