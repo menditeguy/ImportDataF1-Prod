@@ -188,24 +188,31 @@ class DBClient:
         cur.close()
         return rows
 
+    from collections import defaultdict
+
     def fetch_sessions_by_race(self) -> dict[int, set[str]]:
-        """Retourne { race_id: {session_type, ...}, ... } depuis v_race_sessions."""
-        try:
-            sql = (
-                "SELECT race_id, session_type FROM v_race_sessions "
-                "WHERE session_type IS NOT NULL GROUP BY race_id, session_type"
-            )
-            cur = self._conn.cursor()
-            cur.execute(sql)
-            out: dict[int, set[str]] = defaultdict(set)
-            for race_id, session_type in cur.fetchall():
-                if session_type:
-                    out[int(race_id)].add(str(session_type).upper())
-            cur.close()
-            return out
-        except Exception as e:
-            log(f"Impossible de lire v_race_sessions: {e}", level="WARN")
-            return {}
+        """Retourne { race_id: {session_type, ...} } via v_race_sessions_full si dispo, sinon v_race_sessions."""
+        view_candidates = ("v_race_sessions_full", "v_race_sessions")
+        out: dict[int, set[str]] = defaultdict(set)
+        cur = self._conn.cursor()
+        for view in view_candidates:
+            try:
+                cur.execute(
+                    f"SELECT race_id, session_type FROM {view} "
+                    "WHERE session_type IS NOT NULL GROUP BY race_id, session_type"
+                )
+                rows = cur.fetchall()
+                if rows:
+                    for race_id, session_type in rows:
+                        if session_type:
+                            out[int(race_id)].add(str(session_type).upper())
+                    cur.close()
+                    return out
+            except Exception as e:
+                print(f"[WARN] Vue {view} indisponible ({e}) — on tente la suivante...")
+                cur = self._conn.cursor()
+        cur.close()
+        return out
 
 
 # -------------------------------
